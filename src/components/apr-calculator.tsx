@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { Calculator, TrendingUp } from "lucide-react";
+import { Calculator, TrendingUp, CalendarIcon } from "lucide-react";
+import { format, differenceInDays } from "date-fns";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -18,6 +19,7 @@ import {
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -32,13 +34,22 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { cn } from "@/lib/utils";
 
 const formSchema = z.object({
   deposit: z.coerce.number().positive({ message: "Deposit amount must be positive." }),
   profit: z.coerce.number().positive({ message: "Profit amount must be positive." }),
-  duration: z.coerce.number().positive({ message: "Duration must be positive." }),
+  duration: z.coerce.number().positive({ message: "Duration must be positive." }).optional(),
   durationUnit: z.enum(["days", "weeks", "months", "years"]),
+  startDate: z.date().optional(),
+  endDate: z.date().optional(),
+}).refine(data => data.duration || (data.startDate && data.endDate), {
+  message: "Either duration or both start and end dates must be provided.",
+  path: ["duration"],
 });
+
 
 type FormValues = z.infer<typeof formSchema>;
 
@@ -52,28 +63,55 @@ export function AprCalculator() {
       profit: undefined,
       duration: undefined,
       durationUnit: "months",
+      startDate: undefined,
+      endDate: undefined,
     },
     mode: "onChange",
   });
 
+  const { watch, setValue } = form;
+  const startDate = watch("startDate");
+  const endDate = watch("endDate");
+
+  useEffect(() => {
+    if (startDate && endDate) {
+        const days = differenceInDays(endDate, startDate);
+        if (days >= 0) {
+            setValue("duration", days, { shouldValidate: true });
+            setValue("durationUnit", "days", { shouldValidate: true });
+        }
+    }
+  }, [startDate, endDate, setValue]);
+
+
   function onSubmit(values: FormValues) {
-    const { deposit, profit, duration, durationUnit } = values;
+    const { deposit, profit, duration, durationUnit, startDate, endDate } = values;
 
     let durationInYears: number;
-    switch (durationUnit) {
-      case "days":
-        durationInYears = duration / 365;
-        break;
-      case "weeks":
-        durationInYears = duration / 52;
-        break;
-      case "months":
-        durationInYears = duration / 12;
-        break;
-      case "years":
-        durationInYears = duration;
-        break;
+
+    if (startDate && endDate) {
+        const days = differenceInDays(endDate, startDate);
+        durationInYears = days / 365;
+    } else if (duration && durationUnit) {
+        switch (durationUnit) {
+        case "days":
+            durationInYears = duration / 365;
+            break;
+        case "weeks":
+            durationInYears = duration / 52;
+            break;
+        case "months":
+            durationInYears = duration / 12;
+            break;
+        case "years":
+            durationInYears = duration;
+            break;
+        }
+    } else {
+        setApr(null);
+        return;
     }
+
 
     if (durationInYears <= 0) {
         setApr(null);
@@ -83,6 +121,8 @@ export function AprCalculator() {
     const calculatedApr = (profit / deposit) / durationInYears * 100;
     setApr(calculatedApr);
   }
+
+  const isDateRangeSelected = startDate && endDate;
 
   return (
     <Card className="w-full max-w-lg shadow-2xl">
@@ -126,6 +166,94 @@ export function AprCalculator() {
                 </FormItem>
               )}
             />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <FormField
+                    control={form.control}
+                    name="startDate"
+                    render={({ field }) => (
+                        <FormItem className="flex flex-col">
+                        <FormLabel>Start Date</FormLabel>
+                        <Popover>
+                            <PopoverTrigger asChild>
+                            <FormControl>
+                                <Button
+                                variant={"outline"}
+                                className={cn(
+                                    "w-full pl-3 text-left font-normal",
+                                    !field.value && "text-muted-foreground"
+                                )}
+                                >
+                                {field.value ? (
+                                    format(field.value, "PPP")
+                                ) : (
+                                    <span>Pick a date</span>
+                                )}
+                                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                </Button>
+                            </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                            <Calendar
+                                mode="single"
+                                selected={field.value}
+                                onSelect={field.onChange}
+                                disabled={(date) =>
+                                    (endDate && date > endDate) || date > new Date()
+                                }
+                                initialFocus
+                            />
+                            </PopoverContent>
+                        </Popover>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                />
+                 <FormField
+                    control={form.control}
+                    name="endDate"
+                    render={({ field }) => (
+                        <FormItem className="flex flex-col">
+                        <FormLabel>End Date</FormLabel>
+                        <Popover>
+                            <PopoverTrigger asChild>
+                            <FormControl>
+                                <Button
+                                variant={"outline"}
+                                className={cn(
+                                    "w-full pl-3 text-left font-normal",
+                                    !field.value && "text-muted-foreground"
+                                )}
+                                >
+                                {field.value ? (
+                                    format(field.value, "PPP")
+                                ) : (
+                                    <span>Pick a date</span>
+                                )}
+                                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                </Button>
+                            </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                            <Calendar
+                                mode="single"
+                                selected={field.value}
+                                onSelect={field.onChange}
+                                disabled={(date) =>
+                                    (startDate && date < startDate) || date > new Date()
+                                }
+                                initialFocus
+                            />
+                            </PopoverContent>
+                        </Popover>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                />
+            </div>
+            <div className="relative flex items-center justify-center">
+              <Separator className="w-full" />
+              <span className="absolute bg-card px-2 text-sm text-muted-foreground">OR</span>
+            </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <FormField
                 control={form.control}
@@ -134,7 +262,13 @@ export function AprCalculator() {
                   <FormItem className="sm:col-span-2">
                     <FormLabel>Duration</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="e.g., 12" {...field} onChange={e => field.onChange(e.target.value === '' ? undefined : e.target.value)} />
+                      <Input 
+                        type="number" 
+                        placeholder="e.g., 12" 
+                        {...field} 
+                        onChange={e => field.onChange(e.target.value === '' ? undefined : e.target.value)}
+                        disabled={isDateRangeSelected}
+                        />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -146,7 +280,7 @@ export function AprCalculator() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Unit</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isDateRangeSelected}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Unit" />
