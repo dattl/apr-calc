@@ -59,9 +59,9 @@ export function AprCalculator() {
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      deposit: undefined,
-      profit: undefined,
-      duration: undefined,
+      deposit: '' as any,
+      profit: '' as any,
+      duration: '' as any,
       durationUnit: "months",
       startDate: undefined,
       endDate: undefined,
@@ -147,7 +147,7 @@ export function AprCalculator() {
                 <FormItem>
                   <FormLabel>Amount Deposited ($)</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g., 1000" {...field} onChange={e => field.onChange(e.target.value === '' ? undefined : e.target.value)} />
+                    <Input type="number" placeholder="e.g., 1000" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -160,7 +160,7 @@ export function AprCalculator() {
                 <FormItem>
                   <FormLabel>Total Profit ($)</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g., 50" {...field} onChange={e => field.onChange(e.target.value === '' ? undefined : e.target.value)} />
+                    <Input type="number" placeholder="e.g., 50" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -266,7 +266,6 @@ export function AprCalculator() {
                         type="number" 
                         placeholder="e.g., 12" 
                         {...field} 
-                        onChange={e => field.onChange(e.target.value === '' ? undefined : e.target.value)}
                         disabled={isDateRangeSelected}
                         />
                     </FormControl>
