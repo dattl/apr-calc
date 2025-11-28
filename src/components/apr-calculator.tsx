@@ -59,9 +59,9 @@ export function AprCalculator() {
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      deposit: '' as any,
-      profit: '' as any,
-      duration: '' as any,
+      deposit: undefined,
+      profit: undefined,
+      duration: undefined,
       durationUnit: "months",
       startDate: undefined,
       endDate: undefined,
@@ -147,7 +147,7 @@ export function AprCalculator() {
                 <FormItem>
                   <FormLabel>Amount Deposited ($)</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g., 1000" {...field} />
+                    <Input type="number" placeholder="e.g., 1000" {...field} value={field.value ?? ''} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -160,7 +160,7 @@ export function AprCalculator() {
                 <FormItem>
                   <FormLabel>Total Profit ($)</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g., 50" {...field} />
+                    <Input type="number" placeholder="e.g., 50" {...field} value={field.value ?? ''} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -239,7 +239,7 @@ export function AprCalculator() {
                                 selected={field.value}
                                 onSelect={field.onChange}
                                 disabled={(date) =>
-                                    (startDate && date < startDate) || date > new Date()
+                                    (startDate && date < startDate)
                                 }
                                 initialFocus
                             />
@@ -266,6 +266,7 @@ export function AprCalculator() {
                         type="number" 
                         placeholder="e.g., 12" 
                         {...field} 
+                        value={field.value ?? ''}
                         disabled={isDateRangeSelected}
                         />
                     </FormControl>
